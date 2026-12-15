@@ -21,12 +21,16 @@ class InvitationController extends Controller
     {
         $company = $context->owner($request);
         abort_if($company->is_demo, 403, 'Adăugarea colegilor este disponibilă după crearea unui cont.');
-        $data = $request->validate([
+        $request->validate([
             'first_name' => 'required|string|max:100', 'last_name' => 'required|string|max:100',
             'responsibility_confirmed' => 'accepted',
             'joined_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:'.now($company->timezone)->toDateString()],
         ]);
-        $service->addManaged($company, $data, $request->user()->id);
+        $service->addManaged($company, [
+            'first_name' => $request->string('first_name')->toString(),
+            'last_name' => $request->string('last_name')->toString(),
+            'joined_on' => $request->string('joined_on')->toString(),
+        ], $request->user()->id);
 
         return back()->with('success', 'Colegul a fost adăugat fără cont. Îi poți înregistra orele din Pontaj lunar.');
     }
@@ -35,8 +39,12 @@ class InvitationController extends Controller
     {
         $company = $context->owner($request);
         abort_if($company->is_demo, 403, 'Invitațiile sunt disponibile după crearea unui cont.');
-        $data = $request->validate(['first_name' => 'required|string|max:100', 'last_name' => 'required|string|max:100', 'email' => 'required|email|max:254', 'send_email' => 'boolean']);
-        [$invitation,$token] = $service->invite($company, $data);
+        $request->validate(['first_name' => 'required|string|max:100', 'last_name' => 'required|string|max:100', 'email' => 'required|email|max:254', 'send_email' => 'boolean']);
+        [$invitation,$token] = $service->invite($company, [
+            'first_name' => $request->string('first_name')->toString(),
+            'last_name' => $request->string('last_name')->toString(),
+            'email' => $request->string('email')->toString(),
+        ]);
         $url = url('/invite/'.$token);
         if ($request->boolean('send_email')) {
             Notification::route('mail', $invitation->email)->notify(new TeamInvitation($invitation->id, $url));

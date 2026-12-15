@@ -26,10 +26,8 @@ const page = usePage();
             <h1>{{ invitation.first_name }}, te așteaptă echipa.</h1>
             <p>
                 Ai primit o invitație în
-                <strong>{{ invitation.company }}</strong
-                >. Folosește contul cu adresa
-                <strong>{{ invitation.email }}</strong
-                >.
+                <strong>{{ invitation.company }}</strong>. Folosește contul cu
+                adresa <strong>{{ invitation.email }}</strong>.
             </p>
             <template v-if="page.props.auth?.user"
                 ><button
