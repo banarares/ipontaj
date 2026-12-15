@@ -112,7 +112,23 @@ class WorkspaceController extends Controller
         $data = $request->validate(['membership_id' => 'required|integer', 'date' => 'required|date_format:Y-m-d', 'extend_period' => 'sometimes|boolean', 'absence' => ['nullable', Rule::in(array_keys(AttendanceService::ABSENCES))], 'intervals' => 'nullable|array|max:20', 'intervals.*.kind' => 'required|in:work,break', 'intervals.*.start_at' => 'required|string|max:35', 'intervals.*.end_at' => 'required|string|max:35', 'reason' => 'nullable|string|max:1000', 'note' => 'nullable|string|max:1000']);
         $member = $self->company->memberships()->whereKey($data['membership_id'])->firstOrFail();
         abort_unless($self->role === 'owner' || $member->id === $self->id, 403);
-        $this->attendance->save($member, $data, $request->user()->id, $self->role === 'owner');
+        $optional = fn (string $key): ?string => $request->filled($key) ? $request->string($key)->toString() : null;
+        $intervals = [];
+        foreach (array_keys($request->array('intervals')) as $i) {
+            $intervals[] = [
+                'kind' => $request->string("intervals.$i.kind")->toString(),
+                'start_at' => $request->string("intervals.$i.start_at")->toString(),
+                'end_at' => $request->string("intervals.$i.end_at")->toString(),
+            ];
+        }
+        $this->attendance->save($member, [
+            'date' => $request->string('date')->toString(),
+            'extend_period' => $request->boolean('extend_period'),
+            'absence' => $optional('absence'),
+            'intervals' => $intervals,
+            'reason' => $optional('reason'),
+            'note' => $optional('note'),
+        ], $request->user()->id, $self->role === 'owner');
 
         return back()->with('success', 'Ziua a fost înregistrată.');
     }
